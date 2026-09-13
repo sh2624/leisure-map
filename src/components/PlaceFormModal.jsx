@@ -1,0 +1,118 @@
+const CATEGORIES = ["운동", "카페", "문화", "기타"];
+
+export default function PlaceFormModal({
+  isModalOpen,
+  closeModal,
+  handleSubmitPlace,
+  formData,
+  setFormData,
+  isEditMode,
+}) {
+  if (!isModalOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
+        <h2 className="text-2xl font-bold mb-4">{isEditMode ? "장소 수정하기" : "새로운 장소 추가"}</h2>
+
+        <form onSubmit={handleSubmitPlace} className="flex flex-col gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">장소명</label>
+            <input
+              required
+              type="text"
+              placeholder="예) 인천대공원 동물원"
+              className="w-full border p-2 rounded-md"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">카테고리</label>
+            <div className="flex gap-2">
+              {CATEGORIES.map((cat) => {
+                const categoryColors = {
+                  운동: "peer-checked:bg-[#FFCE8A] peer-checked:border-[#FFCE8A] peer-checked:text-gray-900",
+                  카페: "peer-checked:bg-[#FFFF00] peer-checked:border-[#FFFF00] peer-checked:text-gray-900",
+                  문화: "peer-checked:bg-[#94FEFF] peer-checked:border-[#94FEFF] peer-checked:text-gray-900",
+                  기타: "peer-checked:bg-[#D6D6D6] peer-checked:border-[#D6D6D6] peer-checked:text-gray-900",
+                };
+
+                return (
+                  <label key={cat} className="flex-1 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="category"
+                      value={cat}
+                      className="peer sr-only"
+                      checked={formData.category === cat}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    />
+                    <div
+                      className={`text-center px-4 py-2 rounded-full text-sm font-medium transition-colors shadow-sm text-gray-600 ${categoryColors[cat]}`}
+                    >
+                      {cat}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">한 줄 소개</label>
+            <input
+              required
+              type="text"
+              placeholder="예) 다람쥐가 특히 귀여워요"
+              className="w-full border p-2 rounded-md"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">부가 정보</label>
+            <textarea
+              required
+              rows={3}
+              placeholder="예) 매일 09:00~18:00 운영 / 월요일 휴무 / 입장료 무료"
+              className="w-full border p-2 rounded-md resize-y"
+              value={formData.extra_info}
+              onChange={(e) => setFormData({ ...formData, extra_info: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">등록자 이름</label>
+            <input
+              required
+              type="text"
+              placeholder="예) 임상현"
+              className="w-full border p-2 rounded-md"
+              value={formData.author}
+              onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+            />
+          </div>
+
+          <div className="flex gap-2 mt-4">
+            <button
+              type="button"
+              onClick={closeModal}
+              className="flex-1 py-3 bg-gray-200 rounded-md font-semibold text-gray-700 hover:bg-gray-300 cursor-pointer"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-[#37006F] rounded-md font-semibold text-white hover:bg-blue-700 cursor-pointer"
+            >
+              {isEditMode ? "수정하기" : "등록하기"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
