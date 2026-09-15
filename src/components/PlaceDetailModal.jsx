@@ -6,13 +6,22 @@ export default function PlaceDetailModal({ selectedPlace, setSelectedPlace, hand
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative">
         {/* 카테고리 뱃지 & 닫기 버튼 */}
         <div className="flex justify-between items-start mb-4">
-          <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm font-bold rounded-full">
+          <span
+            className={`px-3 py-1 text-sm font-bold rounded-full ${
+              {
+                운동: "bg-[#FFCE8A] text-gray-700",
+                카페: "bg-[#FFFF00] text-gray-700",
+                문화: "bg-[#94FEFF] text-gray-700",
+                기타: "bg-[#D6D6D6] text-gray-700",
+              }[selectedPlace.category] || "bg-gray-100 text-gray-700"
+            }`}
+          >
             {selectedPlace.category}
           </span>
           <button
             onClick={() => setSelectedPlace(null)}
             className="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none cursor-pointer"
-          > 
+          >
             &times;
           </button>
         </div>

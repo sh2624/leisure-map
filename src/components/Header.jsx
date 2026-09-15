@@ -19,17 +19,17 @@ export default function Header({
 
       {/* 장소 검색창 */}
       <div className="relative w-full max-w-sm">
-        <form onSubmit={handleSearch} className="flex gap-2">
+        <form onSubmit={handleSearch} className="flex gap-2 w-full">
           <input
             type="text"
             placeholder="장소 검색 (예: 숭덕여고)"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
-            className="flex-1 border p-2 rounded-md text-sm"
+            className="flex-1 min-w-0 border px-2 py-1.5 rounded-md text-sm"
           />
           <button
             type="submit"
-            className="cursor-pointer bg-[#37006F] text-white px-3 py-2 rounded-md text-sm font-semibold hover:bg-blue-700"
+            className="cursor-pointer bg-[#37006F] text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-blue-700 shrink-0 whitespace-nowrap"
           >
             검색
           </button>

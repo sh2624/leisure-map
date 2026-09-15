@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // 숭덕여고 좌표
 const SCHOOL_LAT = 37.464421507888126;
@@ -15,6 +15,8 @@ export default function KakaoMap({
   const mapContainer = useRef(null);
   const mapInstance = useRef(null);
   const markersRef = useRef([]);
+
+  const [isLocating, setIsLocating] = useState(false); // 위치 로딩 상태
 
   // 카카오맵 초기화 및 빈 지도 클릭 이벤트
   useEffect(() => {
@@ -108,6 +110,8 @@ export default function KakaoMap({
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
     if (isMobile && navigator.geolocation) {
+      setIsLocating(true); // 로딩 시작
+
       // 모바일이면 GPS로 현재 위치 가져오기
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -118,10 +122,12 @@ export default function KakaoMap({
           if (mapInstance.current) {
             mapInstance.current.panTo(currentPos);
           }
+          setIsLocating(false);
         },
         (error) => {
           alert("위치 권한이 거부되었거나 찾을 수 없어 학교로 이동합니다.");
           moveToSchool();
+          setIsLocating(false);
         },
         { enableHighAccuracy: true },
       );
@@ -135,18 +141,37 @@ export default function KakaoMap({
     <div className="relative flex-1 w-full">
       <div ref={mapContainer} className="w-full h-full" />
 
-      {/* 우측 상단 안내 문구 */}
-      <div className="absolute top-4 right-4 z-10 bg-white/90 px-6 py-3 rounded-full shadow-md font-medium text-black-200 pointer-events-none">
-        😎 지도 위 원하는 곳을 클릭해서 장소를 추가해보세요!
+      {/* 상단 중앙 안내 문구 (모바일 반응형) */}
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 w-10/12 max-w-sm z-10 bg-white/90 px-4 py-2 rounded-full shadow-md text-xs md:text-sm font-semibold text-gray-700 pointer-events-none text-center truncate">
+        😎 지도 위 원하는 곳을 클릭해 장소를 추가해보세요!
       </div>
 
-      {/* 우측 하단 숭덕여고 이동 버튼 */}
+      {/* 우측 하단 위치 이동 버튼 */}
       <button
         onClick={handleLocationButtonClick}
-        className="cursor-pointer absolute bottom-6 right-6 z-10 bg-white p-3 rounded-full shadow-lg border border-gray-200 hover:bg-gray-100 transition-colors flex items-center justify-center w-14 h-14"
+        disabled={isLocating}
         title="위치 이동"
+        className={`absolute bottom-6 md:bottom-6 right-6 z-10 p-3 rounded-full shadow-lg border border-gray-200 transition-colors flex items-center justify-center w-12 h-12 
+          ${isLocating ? "bg-gray-100 cursor-wait" : "bg-white hover:bg-gray-100 cursor-pointer"}`}
       >
-        <span className="text-2xl">🎯</span>
+        {isLocating ? (
+          // 로딩 중 아이콘
+          <svg
+            className="animate-spin h-6 w-6 text-blue-600"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            ></path>
+          </svg>
+        ) : (
+          <span className="text-2xl">🎯</span>
+        )}
       </button>
     </div>
   );
