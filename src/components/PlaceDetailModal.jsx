@@ -11,8 +11,8 @@ export default function PlaceDetailModal({ selectedPlace, setSelectedPlace, hand
           </span>
           <button
             onClick={() => setSelectedPlace(null)}
-            className="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none"
-          >
+            className="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none cursor-pointer"
+          > 
             &times;
           </button>
         </div>

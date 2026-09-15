@@ -48,11 +48,33 @@ export default function KakaoMap({
     // 필터링 적용
     const filteredPlaces = filter === "전체" ? places : places.filter((p) => p.category === filter);
 
+    // 마커 svg 이미지 생성 및 인코딩
+    const createSvgMarker = (color) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="${color}" stroke="#111827" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    };
+
+    const markerImages = {
+      운동: createSvgMarker("#FFCE8A"),
+      카페: createSvgMarker("#FFFF00"),
+      문화: createSvgMarker("#94FEFF"),
+      기타: createSvgMarker("#D6D6D6"),
+    };
+
     filteredPlaces.forEach((place) => {
       const markerPosition = new window.kakao.maps.LatLng(place.lat, place.lng);
+
+      // 마커 이미지 객체 생성
+      const imageSize = new window.kakao.maps.Size(36, 36);
+      const markerImage = new window.kakao.maps.MarkerImage(
+        markerImages[place.category] || markerImages["기타"],
+        imageSize,
+      );
+
       const marker = new window.kakao.maps.Marker({
         position: markerPosition,
         title: place.title,
+        image: markerImage, // SVG 마커 적용
       });
 
       // 마커 클릭 시 상세 팝업 열기
