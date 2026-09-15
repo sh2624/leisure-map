@@ -133,7 +133,7 @@ export default function App() {
 
   // 화면 렌더링
   return (
-    <div className="flex flex-col h-screen bg-gray-100 font-sans">
+    <div className="flex flex-col h-dvh bg-gray-100 font-sans">
       <Header
         filter={filter}
         setFilter={setFilter}

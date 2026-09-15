@@ -95,11 +95,39 @@ export default function KakaoMap({
     }
   }, [panToLocation]);
 
-  // 숭덕여고로 이동하는 함수
-  const handleMoveToSchool = () => {
+  // 숭덕여고로 이동하는 함수 (모바일이면 현재 위치로 이동)
+  const moveToSchool = () => {
     if (mapInstance.current) {
       const schoolPos = new window.kakao.maps.LatLng(SCHOOL_LAT, SCHOOL_LNG);
       mapInstance.current.panTo(schoolPos);
+    }
+  };
+
+  // 버튼 클릭 시 기기 판별
+  const handleLocationButtonClick = () => {
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    if (isMobile && navigator.geolocation) {
+      // 모바일이면 GPS로 현재 위치 가져오기
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          const currentPos = new window.kakao.maps.LatLng(lat, lng);
+
+          if (mapInstance.current) {
+            mapInstance.current.panTo(currentPos);
+          }
+        },
+        (error) => {
+          alert("위치 권한이 거부되었거나 찾을 수 없어 학교로 이동합니다.");
+          moveToSchool();
+        },
+        { enableHighAccuracy: true },
+      );
+    } else {
+      // PC면 학교로 이동
+      moveToSchool();
     }
   };
 
@@ -114,11 +142,11 @@ export default function KakaoMap({
 
       {/* 우측 하단 숭덕여고 이동 버튼 */}
       <button
-        onClick={handleMoveToSchool}
+        onClick={handleLocationButtonClick}
         className="cursor-pointer absolute bottom-6 right-6 z-10 bg-white p-3 rounded-full shadow-lg border border-gray-200 hover:bg-gray-100 transition-colors flex items-center justify-center w-14 h-14"
-        title="숭덕여고로 이동"
+        title="위치 이동"
       >
-        <span className="text-2xl">🏫</span>
+        <span className="text-2xl">🎯</span>
       </button>
     </div>
   );
