@@ -57,8 +57,8 @@ export default function Header({
       </div>
 
       {/* 카테고리 필터 */}
-      <div className="flex items-center">
-        <div className="flex gap-2 shrink-0">
+      <div className="flex items-center justify-between w-full md:w-auto overflow-hidden">
+        <div className="flex gap-2 overflow-x-auto whitespace-nowrap py-1 pr-2">
           {["전체", ...CATEGORIES].map((cat) => {
             const activeColors = {
               전체: "bg-[#37006F] text-white",
@@ -73,7 +73,7 @@ export default function Header({
               <button
                 key={cat}
                 onClick={() => setFilter(cat)}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors shadow-sm ${
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors shrink-0 shadow-sm ${
                   isActive
                     ? activeColors[cat]
                     : "bg-white border border-gray-200 text-gray-600 cursor-pointer hover:bg-gray-50"
@@ -84,9 +84,12 @@ export default function Header({
             );
           })}
         </div>
-
         {/* 관리자 페이지 이동 버튼 */}
-        <button onClick={() => navigate("/admin")} className="text-lg cursor-pointer ml-4" title="관리자 페이지">
+        <button
+          onClick={() => navigate("/admin")}
+          className="text-lg shrink-0 cursor-pointer ml-4"
+          title="관리자 페이지"
+        >
           ⚙️
         </button>
       </div>

@@ -99,7 +99,7 @@ export default function AdminPage() {
   // 로그인 페이지
   if (!isAuthenticated) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-gray-100">
+      <div className="flex flex-col items-center justify-center h-dvh bg-gray-100">
         <div className="bg-white p-8 rounded-xl shadow-md w-80">
           <h2 className="text-xl font-bold mb-4 text-center">🔐 관리자 로그인</h2>
           <form onSubmit={handleLogin} className="flex flex-col gap-4">
