@@ -85,7 +85,7 @@ export default function PlaceFormModal({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">등록자 이름</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">작성자 이름</label>
             <input
               required
               type="text"
@@ -108,7 +108,7 @@ export default function PlaceFormModal({
               type="submit"
               className="flex-1 py-3 bg-[#37006F] rounded-md font-semibold text-white hover:bg-blue-700 cursor-pointer"
             >
-              {isEditMode ? "수정하기" : "등록하기"}
+              {isEditMode ? "수정하기" : "등록 신청하기"}
             </button>
           </div>
         </form>

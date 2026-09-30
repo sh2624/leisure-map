@@ -141,7 +141,7 @@ export default function KakaoMap({
     <div className="relative flex-1 w-full">
       <div ref={mapContainer} className="w-full h-full" />
 
-      {/* 상단 중앙 안내 문구 (모바일 반응형) */}
+      {/* 상단 중앙 안내 문구*/}
       <div className="absolute top-4 left-1/2 -translate-x-1/2 w-10/12 max-w-sm z-10 bg-white/90 px-4 py-2 rounded-full shadow-md text-xs md:text-sm font-semibold text-gray-700 pointer-events-none text-center truncate">
         😎 지도 위 원하는 곳을 클릭해 장소를 추가해보세요!
       </div>
@@ -157,7 +157,7 @@ export default function KakaoMap({
         {isLocating ? (
           // 로딩 중 아이콘
           <svg
-            className="animate-spin h-6 w-6 text-blue-600"
+            className="animate-spin h-6 w-6 text-[#37006F]-600"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"

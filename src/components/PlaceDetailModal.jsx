@@ -35,23 +35,11 @@ export default function PlaceDetailModal({ selectedPlace, setSelectedPlace, hand
         </div>
 
         {/* 작성자 이름 표시 */}
-        <div className="text-sm text-gray-500 mb-6 text-right font-medium">등록: {selectedPlace.author || "익명"}</div>
-
-        {/* 수정/삭제 버튼 */}
-        <div className="flex gap-2">
-          <button
-            onClick={() => handleEditClick(selectedPlace)}
-            className="flex-1 py-2 bg-indigo-50 text-indigo-600 rounded-md font-semibold hover:bg-indigo-100 transition-colors cursor-pointer"
-          >
-            수정
-          </button>
-          <button
-            onClick={() => handleDelete(selectedPlace.id)}
-            className="flex-1 py-2 bg-red-50 text-red-600 rounded-md font-semibold hover:bg-red-100 transition-colors cursor-pointer"
-          >
-            삭제
-          </button>
+        <div className="text-sm text-gray-500 mb-6 text-right font-medium">
+          작성자: {selectedPlace.author || "익명"}
         </div>
+
+
       </div>
     </div>
   );

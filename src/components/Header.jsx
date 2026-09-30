@@ -1,3 +1,5 @@
+import { useNavigate } from "react-router-dom";
+
 const CATEGORIES = ["운동", "카페", "문화", "기타"];
 
 export default function Header({
@@ -9,6 +11,8 @@ export default function Header({
   handleSearch,
   handleSelectSearchResult,
 }) {
+  const navigate = useNavigate();
+
   return (
     <header className="p-4 bg-white shadow-sm z-20 relative flex flex-col md:flex-row justify-between items-center gap-4">
       {/* 타이틀 및 로고 */}
@@ -53,31 +57,38 @@ export default function Header({
       </div>
 
       {/* 카테고리 필터 */}
-      <div className="flex gap-2 shrink-0">
-        {["전체", ...CATEGORIES].map((cat) => {
-          const activeColors = {
-            전체: "bg-[#37006F] text-white",
-            운동: "bg-[#FFCE8A] text-gray-900",
-            카페: "bg-[#FFFF00] text-gray-900",
-            문화: "bg-[#94FEFF] text-gray-900",
-            기타: "bg-[#D6D6D6] text-gray-900",
-          };
-          const isActive = filter === cat;
+      <div className="flex items-center">
+        <div className="flex gap-2 shrink-0">
+          {["전체", ...CATEGORIES].map((cat) => {
+            const activeColors = {
+              전체: "bg-[#37006F] text-white",
+              운동: "bg-[#FFCE8A] text-gray-900",
+              카페: "bg-[#FFFF00] text-gray-900",
+              문화: "bg-[#94FEFF] text-gray-900",
+              기타: "bg-[#D6D6D6] text-gray-900",
+            };
+            const isActive = filter === cat;
 
-          return (
-            <button
-              key={cat}
-              onClick={() => setFilter(cat)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors shadow-sm ${
-                isActive
-                  ? activeColors[cat]
-                  : "bg-white border border-gray-200 text-gray-600 cursor-pointer hover:bg-gray-50"
-              }`}
-            >
-              {cat}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={cat}
+                onClick={() => setFilter(cat)}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors shadow-sm ${
+                  isActive
+                    ? activeColors[cat]
+                    : "bg-white border border-gray-200 text-gray-600 cursor-pointer hover:bg-gray-50"
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 관리자 페이지 이동 버튼 */}
+        <button onClick={() => navigate("/admin")} className="text-lg cursor-pointer ml-4" title="관리자 페이지">
+          ⚙️
+        </button>
       </div>
     </header>
   );
