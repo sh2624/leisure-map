@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
+import { Analytics } from "@vercel/analytics/react";
 import Header from "./components/Header";
 import KakaoMap from "./components/KakaoMap";
 import PlaceFormModal from "./components/PlaceFormModal";
@@ -133,6 +134,8 @@ export default function App() {
         {/* 관리자 페이지 */}
         <Route path="/admin" element={<AdminPage />} />
       </Routes>
+
+      <Analytics />
     </BrowserRouter>
   );
 }
