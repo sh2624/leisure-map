@@ -60,6 +60,7 @@ export default function KakaoMap({
       운동: createSvgMarker("#FFCE8A"),
       카페: createSvgMarker("#FFFF00"),
       문화: createSvgMarker("#94FEFF"),
+      맛집: createSvgMarker("#A3E635"),
       기타: createSvgMarker("#D6D6D6"),
     };
 

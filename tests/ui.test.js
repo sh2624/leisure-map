@@ -111,3 +111,57 @@ test("마커 상세 팝업에서 해당 장소의 정보 수정 요청을 연다
   assert.ok(host.querySelector("textarea"));
   await unmount();
 });
+
+test("맛집 필터 선택 시 카테고리 상태와 연두색 선택 표시를 적용한다",async()=>{
+  const {default:Header}=await server.ssrLoadModule("/src/components/Header.jsx");
+  const { MemoryRouter } = await import("react-router-dom");
+  const Harness=()=>{
+    const [filter,setFilter]=React.useState("전체");
+    return React.createElement(MemoryRouter,null,React.createElement(Header,{filter,setFilter,searchKeyword:"",setSearchKeyword:()=>{},searchResults:[],handleSearch:()=>{},handleSelectSearchResult:()=>{}}));
+  };
+  await render(Harness);
+  const button=[...host.querySelectorAll("button")].find(b=>b.textContent==="맛집");
+  assert.ok(button);
+  await act(async()=>button.click());
+  assert.match(button.className,/bg-\[#A3E635\]/);
+  await unmount();
+});
+test("등록·수정 공용 폼에서 맛집을 선택하고 제출할 수 있다",async()=>{
+  const {default:Form}=await server.ssrLoadModule("/src/components/PlaceFormModal.jsx");
+  let saved;
+  const Harness=()=>{
+    const [formData,setFormData]=React.useState({title:"맛집",category:"운동",description:"소개",extra_info:"운영정보",author:"작성자"});
+    return React.createElement(Form,{isModalOpen:true,isEditMode:true,closeModal:()=>{},formData,setFormData,handleSubmitPlace:e=>{e.preventDefault();saved=formData;}});
+  };
+  await render(Harness);
+  const radio=host.querySelector('input[type="radio"][value="맛집"]');
+  assert.ok(radio);
+  await act(async()=>radio.click());
+  assert.equal(radio.checked,true);
+  await act(async()=>host.querySelector("form").dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true})));
+  assert.equal(saved.category,"맛집");
+  await unmount();
+});
+test("맛집 마커는 연두색으로 표시되고 클릭 시 올바른 장소가 선택된다",async()=>{
+  const {default:Map}=await server.ssrLoadModule("/src/components/KakaoMap.jsx");
+  const markers=[];
+  class Marker{ constructor(options){this.options=options;markers.push(this);} setMap(){} }
+  class MarkerImage{constructor(url){this.url=url;}}
+  class FakeMap{panTo(){}}
+  window.kakao={maps:{Map:FakeMap,LatLng:class{},Size:class{},Marker,MarkerImage,event:{addListener(target,event,callback){target[event]=callback;}}}};
+  const place={id:1,title:"맛집 장소",category:"맛집",lat:37,lng:126};
+  let selected;
+  await render(Map,{places:[place,{...place,id:2,category:"카페"}],filter:"맛집",setSelectedLatLng:()=>{},setIsModalOpen:()=>{},setSelectedPlace:p=>{selected=p;},panToLocation:null});
+  assert.equal(markers.length,1);
+  assert.match(decodeURIComponent(markers[0].options.image.url),/fill="#A3E635"/);
+  await act(async()=>markers[0].click());
+  assert.equal(selected.id,1);
+  await unmount(); delete window.kakao;
+});
+test("맛집 상세 배지에도 동일한 연두색을 적용한다",async()=>{
+  const {default:Detail}=await server.ssrLoadModule("/src/components/PlaceDetailModal.jsx");
+  await render(Detail,{selectedPlace:{id:1,title:"맛집 장소",category:"맛집"},setSelectedPlace:()=>{}});
+  const badge=[...host.querySelectorAll("span")].find(e=>e.textContent==="맛집");
+  assert.match(badge.className,/bg-\[#A3E635\]/);
+  await unmount();
+});
