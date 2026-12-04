@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 
-const CATEGORIES = ["운동", "카페", "문화", "기타"];
+const CATEGORIES = ["운동", "카페", "문화", "맛집", "기타"];
 
 export default function Header({
   filter,
@@ -65,6 +65,7 @@ export default function Header({
               운동: "bg-[#FFCE8A] text-gray-900",
               카페: "bg-[#FFFF00] text-gray-900",
               문화: "bg-[#94FEFF] text-gray-900",
+              맛집: "bg-[#A3E635] text-gray-900",
               기타: "bg-[#D6D6D6] text-gray-900",
             };
             const isActive = filter === cat;
