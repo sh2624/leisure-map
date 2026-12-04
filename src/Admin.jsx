@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
+import PlaceFormModal from "./components/PlaceFormModal";
 
 export default function AdminPage() {
   const navigate = useNavigate();
@@ -14,6 +15,9 @@ export default function AdminPage() {
   const [pendingPlaces, setPendingPlaces] = useState([]);
   const [approvedPlaces, setApprovedPlaces] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [editingPlace, setEditingPlace] = useState(null);
+  const [editForm, setEditForm] = useState({});
+  const [isSaving, setIsSaving] = useState(false);
 
   // 비밀번호 확인 함수
   const handleLogin = (e) => {
@@ -53,18 +57,59 @@ export default function AdminPage() {
     fetchData();
   }, []);
 
-  // 승인하기
-  const handleApprove = async (id) => {
-    const isConfirm = window.confirm("이 장소를 지도에 등록하시겠습니까?");
-    if (!isConfirm) return;
+  const openEditModal = (place) => {
+    setEditingPlace(place);
+    setEditForm({
+      title: place.title ?? "",
+      category: place.category ?? "기타",
+      description: place.description ?? "",
+      extra_info: place.extra_info ?? "",
+      author: place.author ?? "",
+      lat: place.lat ?? "",
+      lng: place.lng ?? "",
+    });
+  };
 
-    const { error } = await supabase.from("place").update({ is_approved: true }).eq("id", id);
-    if (!error) {
-      alert("지도에 정상적으로 등록되었습니다!");
-      // UI 업데이트
-      const targetPlace = pendingPlaces.find((p) => p.id === id);
-      setPendingPlaces(pendingPlaces.filter((p) => p.id !== id));
-      setApprovedPlaces([{ ...targetPlace, is_approved: true }, ...approvedPlaces]);
+  const handleSavePlace = async (e) => {
+    e.preventDefault();
+    if (isSaving || !editingPlace) return;
+    const updates = {
+      ...editForm,
+      title: editForm.title.trim(),
+      description: editForm.description.trim(),
+      extra_info: editForm.extra_info.trim(),
+      author: editForm.author.trim(),
+      lat: Number(editForm.lat),
+      lng: Number(editForm.lng),
+      is_approved: true,
+    };
+    if (!updates.title || !updates.description || !updates.extra_info || !updates.author) {
+      alert("공백만 입력할 수 없습니다. 내용을 확인해주세요.");
+      return;
+    }
+    if (
+      !window.confirm(
+        editingPlace.is_approved ? "수정한 내용을 저장하시겠습니까?" : "수정한 내용으로 지도에 등록하시겠습니까?",
+      )
+    )
+      return;
+
+    setIsSaving(true);
+    try {
+      const { data, error } = await supabase.from("place").update(updates).eq("id", editingPlace.id).select().single();
+      if (error) throw error;
+      setPendingPlaces((prev) => prev.filter((place) => place.id !== data.id));
+      setApprovedPlaces((prev) =>
+        editingPlace.is_approved
+          ? prev.map((place) => (place.id === data.id ? data : place))
+          : [data, ...prev.filter((place) => place.id !== data.id)],
+      );
+      setEditingPlace(null);
+      alert(editingPlace.is_approved ? "수정 내용을 저장했습니다." : "수정 및 승인이 완료되었습니다!");
+    } catch {
+      alert("저장에 실패했습니다. 입력 내용과 연결 상태를 확인한 후 다시 시도해주세요.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -132,7 +177,7 @@ export default function AdminPage() {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-800">⚙️ 관리자 페이지</h1>
         <button
-          onClick={() => (window.location.href = "/")}
+          onClick={() => navigate("/")}
           className="px-4 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2 cursor-pointer"
         >
           지도로 돌아가기
@@ -168,7 +213,7 @@ export default function AdminPage() {
       {/* 설명글 영역 */}
       <div className="mb-6 text-gray-500">
         {activeTab === "pending"
-          ? "승인 대기 중인 장소 목록입니다. '승인하기'를 눌러야 지도에 마커가 표시됩니다."
+          ? "승인 대기 중인 장소 목록입니다. '검토 및 승인'에서 내용을 수정하고 승인하면 지도에 표시됩니다."
           : "현재 지도에 표시되고 있는 정상 등록 장소들입니다."}
       </div>
 
@@ -218,26 +263,47 @@ export default function AdminPage() {
                       영구 삭제
                     </button>
                     <button
-                      onClick={() => handleApprove(place.id)}
+                      onClick={() => openEditModal(place)}
                       className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-[#37006F] text-white font-semibold rounded-lg hover:bg-[#25004d] transition-colors"
                     >
-                      승인하기
+                      검토 및 승인
                     </button>
                   </>
                 ) : (
                   /* 등록 완료 탭 */
-                  <button
-                    onClick={() => handleCancelApprove(place.id)}
-                    className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors"
-                  >
-                    승인 취소
-                  </button>
+                  <>
+                    <button
+                      onClick={() => openEditModal(place)}
+                      className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-[#37006F] text-white font-semibold rounded-lg hover:bg-[#25004d] transition-colors"
+                    >
+                      수정하기
+                    </button>
+                    <button
+                      onClick={() => handleCancelApprove(place.id)}
+                      className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors"
+                    >
+                      승인 취소
+                    </button>
+                  </>
                 )}
               </div>
             </div>
           ))}
         </div>
       )}
+      <PlaceFormModal
+        isModalOpen={Boolean(editingPlace)}
+        closeModal={() => {
+          if (!isSaving) setEditingPlace(null);
+        }}
+        handleSubmitPlace={handleSavePlace}
+        formData={editForm}
+        setFormData={setEditForm}
+        isEditMode
+        showCoordinates
+        isSubmitting={isSaving}
+        submitLabel={editingPlace?.is_approved ? "수정 내용 저장" : "저장 후 승인"}
+      />
     </div>
   );
 }
