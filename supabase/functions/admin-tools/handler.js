@@ -5,6 +5,22 @@ export async function handleAdminAction(db, body) {
     if (error) return { status: 500, body: { error: "공지 저장 실패" } };
     return { status: 200, body: { ok: true } };
   }
+  if (body.action === "list-change-requests") {
+    const page = body.page ?? 0;
+    if (!Number.isInteger(page) || page < 0 || page > 100000) return { status: 400, body: { error: "잘못된 페이지입니다." } };
+    const [{ data, error, count }, openResult] = await Promise.all([
+      db.from("place_change_requests").select("*", { count: "exact" }).order("created_at", { ascending: false }).order("id").range(page * 50, page * 50 + 49),
+      db.from("place_change_requests").select("id", { count: "exact", head: true }).eq("status", "open"),
+    ]);
+    if (error || openResult.error) return { status: 500, body: { error: "요청 조회 실패" } };
+    return { status: 200, body: { requests: data, total: count, openCount: openResult.count } };
+  }
+  if (body.action === "resolve-change-request") {
+    if (typeof body.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.id)) return { status: 400, body: { error: "잘못된 요청입니다." } };
+    const { error } = await db.from("place_change_requests").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("id", body.id).eq("status", "open").select("id").single();
+    if (error) return { status: 409, body: { error: "처리할 수 없는 요청입니다. 새로고침해주세요." } };
+    return { status: 200, body: { ok: true } };
+  }
   return { status: 400, body: { error: "지원하지 않는 요청입니다." } };
 }
 export async function isAdminPasswordValid(received, expected) {
