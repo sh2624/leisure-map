@@ -1,3 +1,4 @@
+import ChangeRequestManager from "./components/ChangeRequestManager";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
@@ -143,6 +144,7 @@ export default function AdminPage() {
 
       {/* 탭 메뉴 영역 */}
       <AnnouncementEditor password={inputPassword} />
+      <ChangeRequestManager password={inputPassword} />
       <div className="flex gap-6 border-b border-gray-200 mb-6">
         <button
           onClick={() => setActiveTab("pending")}
