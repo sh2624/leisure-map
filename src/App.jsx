@@ -6,6 +6,7 @@ import Header from "./components/Header";
 import KakaoMap from "./components/KakaoMap";
 import PlaceFormModal from "./components/PlaceFormModal";
 import PlaceDetailModal from "./components/PlaceDetailModal";
+import AnnouncementPopup from "./components/AnnouncementPopup";
 import AdminPage from "./Admin";
 
 export default function App() {
@@ -102,6 +103,7 @@ export default function App() {
           path="/"
           element={
             <div className="flex flex-col h-dvh bg-gray-100 font-sans">
+              <AnnouncementPopup />
               <Header
                 filter={filter}
                 setFilter={setFilter}
