@@ -14,6 +14,7 @@ export default function PlaceDetailModal({ selectedPlace, setSelectedPlace }) {
                 운동: "bg-[#FFCE8A] text-gray-700",
                 카페: "bg-[#FFFF00] text-gray-700",
                 문화: "bg-[#94FEFF] text-gray-700",
+                맛집: "bg-[#A3E635] text-gray-700",
                 기타: "bg-[#D6D6D6] text-gray-700",
               }[selectedPlace.category] || "bg-gray-100 text-gray-700"
             }`}

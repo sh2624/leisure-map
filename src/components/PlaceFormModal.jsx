@@ -1,4 +1,4 @@
-const CATEGORIES = ["운동", "카페", "문화", "기타"];
+const CATEGORIES = ["운동", "카페", "문화", "맛집", "기타"];
 
 export default function PlaceFormModal({
   isModalOpen,
@@ -41,13 +41,14 @@ export default function PlaceFormModal({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">카테고리</label>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {CATEGORIES.map((cat) => {
                   const categoryColors = {
                     운동: "peer-checked:bg-[#FFCE8A] peer-checked:border-[#FFCE8A] peer-checked:text-gray-900",
                     카페: "peer-checked:bg-[#FFFF00] peer-checked:border-[#FFFF00] peer-checked:text-gray-900",
                     문화: "peer-checked:bg-[#94FEFF] peer-checked:border-[#94FEFF] peer-checked:text-gray-900",
-                    기타: "peer-checked:bg-[#D6D6D6] peer-checked:border-[#D6D6D6] peer-checked:text-gray-900",
+                    맛집: "peer-checked:bg-[#A3E635] peer-checked:border-[#A3E635] peer-checked:text-gray-900",
+                  기타: "peer-checked:bg-[#D6D6D6] peer-checked:border-[#D6D6D6] peer-checked:text-gray-900",
                   };
 
                   return (
@@ -61,7 +62,7 @@ export default function PlaceFormModal({
                         onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                       />
                       <div
-                        className={`text-center px-4 py-2 rounded-full text-sm font-medium transition-colors shadow-sm text-gray-600 ${categoryColors[cat]}`}
+                        className={`text-center px-2 py-2 rounded-full text-sm font-medium transition-colors shadow-sm text-gray-600 ${categoryColors[cat]}`}
                       >
                         {cat}
                       </div>
