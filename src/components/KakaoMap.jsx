@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 
 // 숭덕여고 좌표
@@ -143,9 +144,9 @@ export default function KakaoMap({
       <div ref={mapContainer} className="w-full h-full" />
 
       {/* 상단 중앙 안내 문구*/}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 w-10/12 max-w-sm z-10 bg-white/90 px-4 py-2 rounded-full shadow-md text-xs md:text-sm font-semibold text-gray-700 pointer-events-none text-center truncate">
+      <Link to="/admin" aria-label="관리자 페이지로 이동" title="관리자 페이지로 이동" className="absolute top-4 left-1/2 -translate-x-1/2 w-10/12 max-w-sm z-10 bg-white/90 px-4 py-2 rounded-full shadow-md text-xs md:text-sm font-semibold text-gray-700 cursor-pointer text-center truncate focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#37006F]">
         😎 지도 위 원하는 곳을 클릭해 장소를 추가해보세요!
-      </div>
+      </Link>
 
       {/* 우측 하단 위치 이동 버튼 */}
       <button
