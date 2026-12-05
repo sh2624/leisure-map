@@ -1,9 +1,11 @@
-export default function PlaceDetailModal({ selectedPlace, setSelectedPlace, handleEditClick, handleDelete }) {
+import ChangeRequestForm from "./ChangeRequestForm";
+
+export default function PlaceDetailModal({ selectedPlace, setSelectedPlace }) {
   if (!selectedPlace) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-6 relative">
         {/* 카테고리 뱃지 & 닫기 버튼 */}
         <div className="flex justify-between items-start mb-4">
           <span
@@ -12,6 +14,7 @@ export default function PlaceDetailModal({ selectedPlace, setSelectedPlace, hand
                 운동: "bg-[#FFCE8A] text-gray-700",
                 카페: "bg-[#FFFF00] text-gray-700",
                 문화: "bg-[#94FEFF] text-gray-700",
+                맛집: "bg-[#A3E635] text-gray-700",
                 기타: "bg-[#D6D6D6] text-gray-700",
               }[selectedPlace.category] || "bg-gray-100 text-gray-700"
             }`}
@@ -40,6 +43,7 @@ export default function PlaceDetailModal({ selectedPlace, setSelectedPlace, hand
         </div>
 
 
+        <ChangeRequestForm key={selectedPlace.id} placeId={selectedPlace.id} />
       </div>
     </div>
   );
