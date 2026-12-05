@@ -151,7 +151,9 @@ test("맛집 마커는 연두색으로 표시되고 클릭 시 올바른 장소�
   window.kakao={maps:{Map:FakeMap,LatLng:class{},Size:class{},Marker,MarkerImage,event:{addListener(target,event,callback){target[event]=callback;}}}};
   const place={id:1,title:"맛집 장소",category:"맛집",lat:37,lng:126};
   let selected;
-  await render(Map,{places:[place,{...place,id:2,category:"카페"}],filter:"맛집",setSelectedLatLng:()=>{},setIsModalOpen:()=>{},setSelectedPlace:p=>{selected=p;},panToLocation:null});
+  const { MemoryRouter } = await import("react-router-dom");
+  const RoutedMap=props=>React.createElement(MemoryRouter,null,React.createElement(Map,props));
+  await render(RoutedMap,{places:[place,{...place,id:2,category:"카페"}],filter:"맛집",setSelectedLatLng:()=>{},setIsModalOpen:()=>{},setSelectedPlace:p=>{selected=p;},panToLocation:null});
   assert.equal(markers.length,1);
   assert.match(decodeURIComponent(markers[0].options.image.url),/fill="#A3E635"/);
   await act(async()=>markers[0].click());
@@ -163,5 +165,34 @@ test("맛집 상세 배지에도 동일한 연두색을 적용한다",async()=>{
   await render(Detail,{selectedPlace:{id:1,title:"맛집 장소",category:"맛집"},setSelectedPlace:()=>{}});
   const badge=[...host.querySelectorAll("span")].find(e=>e.textContent==="맛집");
   assert.match(badge.className,/bg-\[#A3E635\]/);
+  await unmount();
+});
+
+test("상단 안내 배너를 누르면 관리자 경로로 이동한다",async()=>{
+  const {default:Map}=await server.ssrLoadModule("/src/components/KakaoMap.jsx");
+  const {MemoryRouter,useLocation}=await import("react-router-dom");
+  const Location=()=>React.createElement("output",null,useLocation().pathname);
+  const Harness=()=>React.createElement(MemoryRouter,null,React.createElement(Map,{places:[],filter:"전체",setSelectedLatLng:()=>{},setIsModalOpen:()=>{},setSelectedPlace:()=>{},panToLocation:null}),React.createElement(Location));
+  await render(Harness);
+  const banner=host.querySelector('a[aria-label="관리자 페이지로 이동"]');
+  assert.equal(banner.getAttribute("href"),"/admin");
+  await act(async()=>banner.click());
+  assert.equal(host.querySelector("output").textContent,"/admin");
+  await unmount();
+});
+test("헤더와 메타데이터에 새 서비스 이름을 표시한다",async()=>{
+  const {default:Header}=await server.ssrLoadModule("/src/components/Header.jsx");
+  const {MemoryRouter}=await import("react-router-dom");
+  const Harness=()=>React.createElement(MemoryRouter,null,React.createElement(Header,{filter:"전체",setFilter:()=>{},searchKeyword:"",setSearchKeyword:()=>{},searchResults:[],handleSearch:()=>{},handleSelectSearchResult:()=>{}}));
+  await render(Harness);
+  assert.equal(host.querySelector("h1").textContent.trim(),"누누맵: 누구나 누리는 모두의 여가맵");
+  const {readFile}=await import("node:fs/promises");
+  const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+  const doc=new window.DOMParser().parseFromString(html,"text/html");
+  assert.equal(doc.title,"누누맵: 누구나 누리는 모두의 여가맵");
+  assert.equal(doc.querySelector('meta[property="og:title"]').content,doc.title);
+  assert.equal(doc.querySelector('meta[property="og:site_name"]').content,doc.title);
+  assert.match(doc.querySelector('meta[name="description"]').content,/누누맵/);
+  assert.equal(doc.querySelector('meta[property="og:image"]').content,"/og-nunumap.png");
   await unmount();
 });

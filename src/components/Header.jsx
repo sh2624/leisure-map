@@ -16,9 +16,9 @@ export default function Header({
   return (
     <header className="p-4 bg-white shadow-sm z-20 relative flex flex-col md:flex-row justify-between items-center gap-4">
       {/* 타이틀 및 로고 */}
-      <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2 shrink-0">
-        <img src="/logo.png" alt="숭덕여고 로고" className="w-8 h-8 object-contain" />
-        숭덕여고 여가활동 지도
+      <h1 className="text-base md:text-xl font-bold text-gray-800 flex items-center gap-2 min-w-0 max-w-full">
+        <img src="/logo.png" alt="누누맵: 누구나 누리는 모두의 여가맵 로고" className="w-8 h-8 object-contain shrink-0" />
+        누누맵: 누구나 누리는 모두의 여가맵
       </h1>
 
       {/* 장소 검색창 */}
