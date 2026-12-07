@@ -126,12 +126,12 @@ export default function KakaoMap({
           }
           setIsLocating(false);
         },
-        (error) => {
+        () => {
           alert("위치 권한이 거부되었거나 찾을 수 없어 학교로 이동합니다.");
           moveToSchool();
           setIsLocating(false);
         },
-        { enableHighAccuracy: true },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
       );
     } else {
       // PC면 학교로 이동

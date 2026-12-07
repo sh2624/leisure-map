@@ -196,3 +196,87 @@ test("헤더와 메타데이터에 새 서비스 이름을 표시한다",async()
   assert.equal(doc.querySelector('meta[property="og:image"]').content,"/og-nunumap.png");
   await unmount();
 });
+
+const enterInput = async(element, value) => {
+  await act(async()=>{Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,"value").set.call(element,value);element.dispatchEvent(new window.Event("input",{bubbles:true}));});
+};
+const sendForm = async(form) => { await act(async()=>form.dispatchEvent(new window.Event("submit",{bubbles:true,cancelable:true}))); };
+test("관리자 로그인 전 조회하지 않고 서버 비밀번호 확인 후에만 조회한다",async()=>{
+  const {default:Admin}=await server.ssrLoadModule("/src/Admin.jsx");
+  const {MemoryRouter}=await import("react-router-dom");
+  const calls=[];
+  let accept=false;
+  supabase.functions.invoke=async(name,options)=>{
+    calls.push(options.body.action);
+    if(!accept)return {data:null,error:{context:new Response(JSON.stringify({error:"Unauthorized"}),{status:401})}};
+    if(options.body.action==="list-places")return {data:{places:[]},error:null};
+    if(options.body.action==="list-change-requests")return {data:{requests:[],total:0,openCount:0},error:null};
+    return {data:{ok:true},error:null};
+  };
+  supabase.from=()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{content:"공지"},error:null})})})});
+  await render(()=>React.createElement(MemoryRouter,null,React.createElement(Admin)));
+  assert.deepEqual(calls,[]);
+  await enterInput(host.querySelector('input[type="password"]'),"test-password");
+  await sendForm(host.querySelector("form"));
+  assert.deepEqual(calls,["check-admin"]);
+  assert.match(host.textContent,/비밀번호가 올바르지/);
+  accept=true;
+  await sendForm(host.querySelector("form"));
+  assert.ok(calls.includes("list-places"));
+  assert.match(host.textContent,/승인 대기/);
+  await unmount();
+});
+test("관리자 수정 후 지도로 돌아오면 최신 장소를 다시 조회한다",async()=>{
+  const {default:App}=await server.ssrLoadModule("/src/App.jsx");
+  window.history.replaceState(null,"","/");
+  let title="수정 전 장소";
+  let reads=0;
+  const markers=[];
+  class Marker{constructor(options){markers.push(options);}setMap(){}}
+  window.kakao={maps:{Map:class{},LatLng:class{},Size:class{},MarkerImage:class{},Marker,event:{addListener(){}}}};
+  supabase.from=table=>({select:()=>({eq:()=>{
+    if(table==="announcements")return {maybeSingle:async()=>({data:{content:"공지"},error:null})};
+    reads++;return Promise.resolve({data:[{id:1,title,category:"맛집",lat:37,lng:126}],error:null});
+  }})});
+  supabase.functions.invoke=async(name,options)=>{
+    if(options.body.action==="list-places")return {data:{places:[]},error:null};
+    if(options.body.action==="list-change-requests")return {data:{requests:[],total:0,openCount:0},error:null};
+    return {data:{ok:true},error:null};
+  };
+  await render(App);
+  assert.equal(reads,1);assert.equal(markers.at(-1).title,"수정 전 장소");
+  await act(async()=>host.querySelector('button[title="관리자 페이지"]').click());
+  await enterInput(host.querySelector('input[type="password"]'),"test-password");
+  await sendForm(host.querySelector("form"));
+  title="수정 후 장소";
+  await act(async()=>[...host.querySelectorAll("button")].find(b=>b.textContent.includes("지도로 돌아가기")).click());
+  assert.equal(reads,2);assert.equal(markers.at(-1).title,"수정 후 장소");
+  await unmount();delete window.kakao;
+});
+
+test("장소 등록 중 중복 제출을 막고 실패 시 내용을 유지한다",async()=>{
+  const {default:App}=await server.ssrLoadModule("/src/App.jsx");
+  window.history.replaceState(null,"","/");
+  let map;
+  let inserts=0;
+  let finish;
+  window.kakao={maps:{Map:class{constructor(){map=this;}},LatLng:class{},Size:class{},MarkerImage:class{},Marker:class{setMap(){}},event:{addListener(target,event,callback){target[event]=callback;}}}};
+  supabase.from=table=>({
+    select:()=>({eq:()=>table==="announcements"?{maybeSingle:async()=>({data:{content:"공지"},error:null})}:Promise.resolve({data:[],error:null})}),
+    insert:()=>{inserts++;return new Promise(resolve=>{finish=resolve;});}
+  });
+  const notices=[];globalThis.alert=message=>notices.push(message);
+  await render(App);
+  await act(async()=>map.click({latLng:{getLat:()=>37,getLng:()=>126}}));
+  const form=host.querySelector("form.flex-col");
+  assert.ok(form);
+  const inputs=form.querySelectorAll('input[type="text"]');
+  await enterInput(inputs[0],"테스트 장소");await enterInput(inputs[1],"소개");await enterInput(inputs[2],"작성자");
+  await enterText(form.querySelector("textarea"),"부가 정보");
+  await sendForm(form);await sendForm(form);
+  assert.equal(inserts,1);assert.equal(form.querySelector("fieldset").disabled,true);
+  await act(async()=>finish({error:Error("offline")}));
+  assert.match(notices.at(-1),/등록에 실패/);assert.equal(inputs[0].value,"테스트 장소");
+  assert.equal(form.querySelector("fieldset").disabled,false);
+  await unmount();delete window.kakao;delete globalThis.alert;
+});
