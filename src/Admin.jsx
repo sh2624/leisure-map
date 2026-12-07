@@ -1,175 +1,91 @@
 import ChangeRequestManager from "./components/ChangeRequestManager";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "./lib/supabaseClient";
+import { adminAction } from "./lib/adminApi";
+import { validatePlace } from "../supabase/functions/admin-tools/validation.js";
 import PlaceFormModal from "./components/PlaceFormModal";
-
 import AnnouncementEditor from "./components/AnnouncementEditor";
 
 export default function AdminPage() {
   const navigate = useNavigate();
-
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [inputPassword, setInputPassword] = useState("");
-
-  const [activeTab, setActiveTab] = useState("pending"); // 승인 상태
-
-  // 데이터 상태
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [activeTab, setActiveTab] = useState("pending");
   const [pendingPlaces, setPendingPlaces] = useState([]);
   const [approvedPlaces, setApprovedPlaces] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
   const [editingPlace, setEditingPlace] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [isSaving, setIsSaving] = useState(false);
-
-  // 비밀번호 확인 함수
-  const handleLogin = (e) => {
+  const [busyId, setBusyId] = useState(null);
+  const operationLock = useRef(false);
+  const loginLock = useRef(false);
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (inputPassword === import.meta.env.VITE_ADMIN_PASSWORD) {
-      setIsAuthenticated(true);
-    } else {
-      alert("비밀번호가 틀렸습니다.");
-      setInputPassword("");
-    }
+    if (loginLock.current) return;
+    loginLock.current = true; setLoggingIn(true); setLoginError("");
+    try { await adminAction(inputPassword, "check-admin"); setIsAuthenticated(true); }
+    catch (error) { setLoginError(error.message); }
+    finally { loginLock.current = false; setLoggingIn(false); }
   };
-
-  // 대기 중인 데이터 & 승인된 데이터 모두 불러오기
-  const fetchData = async () => {
-    setIsLoading(true);
-
-    // 대기 중 목록 불러오기
-    const { data: pendingData } = await supabase
-      .from("place")
-      .select("*")
-      .eq("is_approved", false)
-      .order("created_at", { ascending: false });
-
-    // 등록 완료 목록 불러오기
-    const { data: approvedData } = await supabase
-      .from("place")
-      .select("*")
-      .eq("is_approved", true)
-      .order("created_at", { ascending: false });
-
-    if (pendingData) setPendingPlaces(pendingData);
-    if (approvedData) setApprovedPlaces(approvedData);
-    setIsLoading(false);
-  };
-
   useEffect(() => {
-    fetchData();
-  }, []);
-
+    if (!isAuthenticated) return;
+    let active = true;
+    adminAction(inputPassword, "list-places").then(({ places }) => {
+      if (!active) return;
+      setPendingPlaces(places.filter(p => !p.is_approved));
+      setApprovedPlaces(places.filter(p => p.is_approved));
+      setLoadError("");
+    }).catch(error => { if (active) setLoadError(error.message); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [isAuthenticated, inputPassword, reload]);
   const openEditModal = (place) => {
     setEditingPlace(place);
-    setEditForm({
-      title: place.title ?? "",
-      category: place.category ?? "기타",
-      description: place.description ?? "",
-      extra_info: place.extra_info ?? "",
-      author: place.author ?? "",
-      lat: place.lat ?? "",
-      lng: place.lng ?? "",
-    });
+    setEditForm({ title: place.title ?? "", category: place.category ?? "기타", description: place.description ?? "", extra_info: place.extra_info ?? "", author: place.author ?? "", lat: place.lat ?? "", lng: place.lng ?? "" });
   };
-
   const handleSavePlace = async (e) => {
     e.preventDefault();
-    if (isSaving || !editingPlace) return;
-    const updates = {
-      ...editForm,
-      title: editForm.title.trim(),
-      description: editForm.description.trim(),
-      extra_info: editForm.extra_info.trim(),
-      author: editForm.author.trim(),
-      lat: Number(editForm.lat),
-      lng: Number(editForm.lng),
-      is_approved: true,
-    };
-    if (!updates.title || !updates.description || !updates.extra_info || !updates.author) {
-      alert("공백만 입력할 수 없습니다. 내용을 확인해주세요.");
-      return;
-    }
-    if (
-      !window.confirm(
-        editingPlace.is_approved ? "수정한 내용을 저장하시겠습니까?" : "수정한 내용으로 지도에 등록하시겠습니까?",
-      )
-    )
-      return;
-
-    setIsSaving(true);
+    if (operationLock.current || !editingPlace) return;
+    let place;
+    try { place = validatePlace(editForm); } catch (error) { alert(error.message); return; }
+    if (!window.confirm(editingPlace.is_approved ? "수정한 내용을 저장하시겠습니까?" : "수정한 내용으로 지도에 등록하시겠습니까?")) return;
+    operationLock.current = true; setIsSaving(true);
     try {
-      const { data, error } = await supabase.from("place").update(updates).eq("id", editingPlace.id).select().single();
-      if (error) throw error;
-      setPendingPlaces((prev) => prev.filter((place) => place.id !== data.id));
-      setApprovedPlaces((prev) =>
-        editingPlace.is_approved
-          ? prev.map((place) => (place.id === data.id ? data : place))
-          : [data, ...prev.filter((place) => place.id !== data.id)],
-      );
-      setEditingPlace(null);
-      alert(editingPlace.is_approved ? "수정 내용을 저장했습니다." : "수정 및 승인이 완료되었습니다!");
-    } catch {
-      alert("저장에 실패했습니다. 입력 내용과 연결 상태를 확인한 후 다시 시도해주세요.");
-    } finally {
-      setIsSaving(false);
-    }
+      const { place: saved } = await adminAction(inputPassword, "save-place", { id: editingPlace.id, place });
+      setPendingPlaces(prev => prev.filter(p => p.id !== saved.id));
+      setApprovedPlaces(prev => editingPlace.is_approved ? prev.map(p => p.id === saved.id ? saved : p) : [saved, ...prev.filter(p => p.id !== saved.id)]);
+      setEditingPlace(null); alert("수정 및 저장이 완료되었습니다.");
+    } catch (error) { alert(error.message); }
+    finally { operationLock.current = false; setIsSaving(false); }
   };
-
-  // 승인 취소
-  const handleCancelApprove = async (id) => {
-    const isConfirm = window.confirm("승인을 취소하고 대기 목록으로 되돌리시겠습니까?");
-    if (!isConfirm) return;
-
-    const { error } = await supabase.from("place").update({ is_approved: false }).eq("id", id);
-    if (!error) {
-      alert("승인이 취소되어 대기 목록으로 이동되었습니다.");
-      // UI 업데이트
-      const targetPlace = approvedPlaces.find((p) => p.id === id);
-      setApprovedPlaces(approvedPlaces.filter((p) => p.id !== id));
-      setPendingPlaces([{ ...targetPlace, is_approved: false }, ...pendingPlaces]);
-    }
+  const changePlace = async (id, action) => {
+    if (operationLock.current || !window.confirm(action === "delete-place" ? "이 장소를 영구 삭제하시겠습니까?" : "승인을 취소하시겠습니까?")) return;
+    operationLock.current = true; setBusyId(id);
+    try {
+      const { place } = await adminAction(inputPassword, action, { id });
+      setApprovedPlaces(prev => prev.filter(p => p.id !== id));
+      setPendingPlaces(prev => action === "delete-place" ? prev.filter(p => p.id !== id) : [place, ...prev.filter(p => p.id !== id)]);
+    } catch (error) { alert(error.message); }
+    finally { operationLock.current = false; setBusyId(null); }
   };
-
-  // 영구 삭제
-  const handleDelete = async (id) => {
-    const isConfirm = window.confirm("이 장소를 완전히 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.");
-    if (!isConfirm) return;
-
-    const { error } = await supabase.from("place").delete().eq("id", id);
-    if (!error) {
-      alert("삭제가 완료되었습니다.");
-      setPendingPlaces(pendingPlaces.filter((place) => place.id !== id));
-      setApprovedPlaces(approvedPlaces.filter((place) => place.id !== id));
-    }
-  };
-
-  // 로그인 페이지
-  if (!isAuthenticated) {
-    return (
-      <div className="flex flex-col items-center justify-center h-dvh bg-gray-100">
-        <div className="bg-white p-8 rounded-xl shadow-md w-80">
-          <h2 className="text-xl font-bold mb-4 text-center">🔐 관리자 로그인</h2>
-          <form onSubmit={handleLogin} className="flex flex-col gap-4">
-            <input
-              type="password"
-              placeholder="비밀번호를 입력하세요"
-              value={inputPassword}
-              onChange={(e) => setInputPassword(e.target.value)}
-              className="p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-[#37006f]"
-            />
-            <button
-              type="submit"
-              className="bg-[#37006F] cursor-pointer text-white font-bold py-2 rounded hover:bg-[#25004d]"
-            >
-              접속하기
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
+  const handleCancelApprove = id => changePlace(id, "cancel-place");
+  const handleDelete = id => changePlace(id, "delete-place");
+  if (!isAuthenticated) return (
+    <div className="flex h-dvh items-center justify-center bg-gray-100">
+      <form onSubmit={handleLogin} className="flex w-80 flex-col gap-4 rounded-xl bg-white p-8 shadow-md">
+        <h2 className="text-center text-xl font-bold">🔐 관리자 로그인</h2>
+        <label htmlFor="admin-password">관리자 비밀번호</label>
+        <input id="admin-password" type="password" autoComplete="current-password" required value={inputPassword} disabled={loggingIn} onChange={e => setInputPassword(e.target.value)} className="rounded border p-2" />
+        <p role="alert" className="text-sm text-red-600">{loginError}</p>
+        <button disabled={loggingIn} className="rounded bg-[#37006F] py-2 text-white disabled:opacity-50">{loggingIn ? "확인 중..." : "접속하기"}</button>
+      </form>
+    </div>
+  );
   // 화면에 렌더링할 현재 리스트
   const currentList = activeTab === "pending" ? pendingPlaces : approvedPlaces;
 
@@ -223,7 +139,9 @@ export default function AdminPage() {
       </div>
 
       {/* 장소 리스트 박스 영역 */}
-      {isLoading ? (
+      {loadError ? (
+        <div role="alert" className="py-6 text-red-600">{loadError} <button onClick={() => { setIsLoading(true); setLoadError(""); setReload(v => v + 1); }}>다시 시도</button></div>
+      ) : isLoading ? (
         <div className="text-center py-10 text-gray-500">데이터를 불러오는 중입니다...</div>
       ) : currentList.length === 0 ? (
         <div className="text-center py-20 bg-gray-50 rounded-xl border border-gray-200">
@@ -262,12 +180,14 @@ export default function AdminPage() {
                   /* 승인 대기 탭 */
                   <>
                     <button
+                      disabled={Boolean(busyId) || isSaving}
                       onClick={() => handleDelete(place.id)}
                       className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-red-50 text-red-600 font-semibold rounded-lg hover:bg-red-100 transition-colors"
                     >
                       영구 삭제
                     </button>
                     <button
+                      disabled={Boolean(busyId) || isSaving}
                       onClick={() => openEditModal(place)}
                       className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-[#37006F] text-white font-semibold rounded-lg hover:bg-[#25004d] transition-colors"
                     >
@@ -278,12 +198,14 @@ export default function AdminPage() {
                   /* 등록 완료 탭 */
                   <>
                     <button
+                      disabled={Boolean(busyId) || isSaving}
                       onClick={() => openEditModal(place)}
                       className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-[#37006F] text-white font-semibold rounded-lg hover:bg-[#25004d] transition-colors"
                     >
                       수정하기
                     </button>
                     <button
+                      disabled={Boolean(busyId) || isSaving}
                       onClick={() => handleCancelApprove(place.id)}
                       className="flex-1 md:flex-none px-4 py-2 cursor-pointer bg-gray-100 text-gray-700 font-semibold rounded-lg hover:bg-gray-200 transition-colors"
                     >

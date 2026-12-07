@@ -1,0 +1,3 @@
+# This function validates x-admin-password on every non-OPTIONS request.
+[functions.admin-tools]
+verify_jwt = false

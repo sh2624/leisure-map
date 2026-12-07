@@ -1,4 +1,25 @@
+import { validatePlace } from "./validation.js";
+
 export async function handleAdminAction(db, body) {
+  if (!body || typeof body !== "object") return { status: 400, body: { error: "잘못된 요청입니다." } };
+  if (body.action === "check-admin") return { status: 200, body: { ok: true } };
+  if (body.action === "list-places") {
+    const { data, error } = await db.from("place").select("*").order("created_at", { ascending: false });
+    if (error) return { status: 500, body: { error: "장소 목록을 불러오지 못했습니다." } };
+    return { status: 200, body: { places: data } };
+  }
+  if (["save-place", "cancel-place", "delete-place"].includes(body.action)) {
+    if (!["string", "number"].includes(typeof body.id) || !String(body.id).trim()) return { status: 400, body: { error: "장소 ID를 확인해주세요." } };
+    let updates;
+    if (body.action === "save-place") {
+      try { updates = { ...validatePlace(body.place), is_approved: true }; }
+      catch (error) { return { status: 400, body: { error: error.message } }; }
+    } else updates = { is_approved: false };
+    const query = body.action === "delete-place" ? db.from("place").delete() : db.from("place").update(updates);
+    const { data, error } = await query.eq("id", body.id).select("*").single();
+    if (error) return { status: 409, body: { error: "장소를 변경하지 못했습니다. 새로고침 후 다시 시도해주세요." } };
+    return { status: 200, body: { place: data } };
+  }
   if (body.action === "save-announcement") {
     if (typeof body.content !== "string" || !body.content.trim() || body.content.length > 5000) return { status: 400, body: { error: "공지 내용을 확인해주세요." } };
     const { error } = await db.from("announcements").update({ content: body.content, updated_at: new Date().toISOString() }).eq("id", 1).select("id").single();
