@@ -31,7 +31,6 @@ npm ci
 ~~~dotenv
 VITE_SUPABASE_URL=<Supabase 프로젝트 URL>
 VITE_SUPABASE_ANON_KEY=<Supabase 공개 키>
-VITE_ADMIN_PASSWORD=<관리자 비밀번호>
 ~~~
 
 ~~~bash
@@ -47,4 +46,4 @@ npm test
 npm run build
 ~~~
 
-자동 테스트는 외부 DB 대신 모의 응답을 사용합니다. 기존 관리자 인증은 브라우저에 비밀번호가 포함되는 방식이므로 운영 보안 개선이 필요합니다.
+자동 테스트는 외부 DB 대신 모의 응답을 사용합니다. 관리자는 비밀번호 하나로 로그인하며, ADMIN_PASSWORD는 Supabase 서버 Secrets에만 설정합니다.
