@@ -101,7 +101,7 @@ export default function PlaceFormModal({
               <input
                 required
                 type="text"
-                placeholder="예) 임상현"
+                placeholder="예) 누누"
                 className="w-full border p-2 rounded-md"
                 value={formData.author}
                 onChange={(e) => setFormData({ ...formData, author: e.target.value })}

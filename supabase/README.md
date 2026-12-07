@@ -1,6 +1,6 @@
 # Supabase 설정
 
-관리자 로그인은 선생님께 받은 비밀번호 하나를 그대로 사용합니다. 이메일 계정은 만들지 않습니다. 비밀번호 확인과 장소·공지·수정 요청의 관리자 작업은 admin-tools 서버 함수에서 처리합니다.
+관리자는 비밀번호 하나로 로그인합니다. 이메일 계정은 필요하지 않습니다. 비밀번호 확인과 장소·공지·수정 요청의 관리자 작업은 admin-tools 서버 함수에서 처리합니다.
 
 ## 1. SQL 실행
 
@@ -17,9 +17,9 @@ SQL Editor에서 아직 적용하지 않은 파일을 순서대로 실행합니�
 Supabase 대시보드 → Edge Functions → Secrets에서 다음 항목을 저장합니다.
 
 - Name: ADMIN_PASSWORD
-- Value: 선생님께 받은 비밀번호
+- Value: 관리자 비밀번호
 
-로컬 .env/.env.local에 넣는 것만으로 Supabase에 반영되지 않습니다. 새 프런트엔드를 배포한 뒤 로컬 및 Vercel의 VITE_ADMIN_PASSWORD는 삭제합니다. 서버 역할 키를 VITE_ 변수에 넣지 않습니다.
+ADMIN_PASSWORD는 Supabase Secrets에만 설정합니다. 로컬 및 Vercel의 프런트엔드 환경변수에는 등록하지 않습니다. 서버 역할 키도 VITE_ 변수에 넣지 않습니다.
 
 ## 3. 화면에서 함수 배포
 
@@ -33,8 +33,6 @@ Supabase 대시보드 → Edge Functions → Secrets에서 다음 항목을 저�
 4. Deploy function 또는 Deploy updates를 누릅니다.
 5. 함수 Settings에서 Verify JWT(레거시 JWT 검사)를 끕니다. 이 함수는 각 요청의 x-admin-password를 서버 Secret과 직접 비교합니다. 이 검증 코드를 제거하면 안 됩니다.
 
-현재 main의 구버전 함수를 먼저 배포한다면 해당 폴더의 index.ts와 handler.js 두 파일을 사용합니다. 이 PR 병합 후에는 새 파일 4개로 다시 배포합니다.
-
 ## 4. 동작 확인
 
 함수 화면의 Test에서 POST를 선택합니다.
@@ -43,7 +41,7 @@ Supabase 대시보드 → Edge Functions → Secrets에서 다음 항목을 저�
 - Body: {"action":"check-admin"}
 - 기대 결과: HTTP 200, {"ok":true}
 
-비밀번호를 틀리게 넣거나 헤더를 빼면 HTTP 401이어야 합니다. check-admin은 새 버전에만 있으므로 구버전 함수 테스트는 {"action":"list-change-requests","page":0}를 사용합니다.
+비밀번호를 틀리게 넣거나 헤더를 빼면 HTTP 401이어야 합니다.
 
 새 프런트엔드 배포 후 관리자 로그인, 장소 수정·승인·삭제, 공지 저장, 수정 요청 처리를 확인합니다. 장소 권한 SQL 적용 후 일반 방문자는 승인된 장소만 보고, 새 장소는 대기 상태로 접수돼야 합니다.
 
